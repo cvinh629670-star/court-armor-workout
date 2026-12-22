@@ -498,6 +498,11 @@
       align-items: center;
       gap: 8px;
     }
+    .account-shortcut {
+      min-width: 36px;
+      justify-content: center;
+      padding: 6px 9px;
+    }
 
     .main-container {
       width: 100%;
@@ -2396,6 +2401,9 @@
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             <span class="hide-sm">Timer</span>
           </button>
+          <button class="btn btn-sm account-shortcut" onclick="openCloudBackupModal()" aria-label="Tài khoản và sao lưu" title="Tài khoản và sao lưu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3.5"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          </button>
           <button class="btn btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Chuyển Dark Obsidian / Asphalt Light">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/></svg>
             <span id="themeLabel">Sáng</span>
@@ -2463,6 +2471,25 @@
   <!-- TOAST CONTAINER -->
   <div class="toast-container" id="toastContainer"></div>
 
+  <div class="modal-backdrop" id="cloudBackupModal" role="dialog" aria-modal="true" aria-labelledby="cloudBackupTitle">
+    <div class="modal-box" style="max-width:480px;max-height:90vh;overflow:auto;">
+      <div class="flex-between" style="margin-bottom:10px;">
+        <h3 class="card-title" id="cloudBackupTitle" style="margin:0;">Tài khoản & Sao lưu</h3>
+        <button type="button" class="btn btn-sm" onclick="closeCloudBackupModal()" aria-label="Đóng">Đóng</button>
+      </div>
+      <p class="small muted">Tạo mã để lưu dữ liệu hiện tại. Trên thiết bị khác, nhập đúng mã và chọn khôi phục để lấy lịch tập, lịch sử và ghi chú.</p>
+      <label class="xs muted" for="cloudBackupCode">Mã tài khoản (32 ký tự)</label>
+      <input type="text" id="cloudBackupCode" placeholder="Ví dụ: A1B2-C3D4-..." maxlength="39" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+      <div class="flex gap-8 flex-wrap mt-12">
+        <button type="button" class="btn btn-sm btn-primary" onclick="createCloudBackupAccount()">Tạo mã sao lưu</button>
+        <button type="button" class="btn btn-sm" onclick="restoreCloudBackupFromInput()">Khôi phục / kết nối</button>
+        <button type="button" class="btn btn-sm" onclick="syncCloudBackup(true)">Sao lưu ngay</button>
+      </div>
+      <div class="cloud-backup-status xs muted mt-12" role="status" aria-live="polite">Chưa kết nối mã sao lưu cloud.</div>
+      <p class="xs muted mt-8">Mã này là chìa khóa truy cập: bất kỳ ai có mã đều có thể xem và thay thế dữ liệu. Hãy giữ mã riêng tư. Trên thiết bị mới, khôi phục bằng mã trước khi chỉnh sửa; dữ liệu sẽ tự sao lưu sau các thay đổi. Nếu chỉnh sửa đồng thời trên nhiều thiết bị, bản lưu sau cùng sẽ ghi đè bản trước.</p>
+    </div>
+  </div>
+
   <!-- CONFIRM MODAL -->
   <div class="modal-backdrop" id="confirmModal">
     <div class="modal-box">
@@ -2519,6 +2546,13 @@
        1. DỮ LIỆU CHƯƠNG TRÌNH (6 NGÀY GYM + CHỦ NHẬT + JOINT ARMOR)
        ===================================================================== */
     const STORAGE_KEY = 'court_armor_pro_v4_state';
+    const CLOUD_BACKUP_CODE_KEY = 'court_armor_cloud_backup_code';
+    const SUPABASE_URL = 'https://sxspaavurvnoqluaphih.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_kX3tqxY_EuHDTUiIx8AYPA_MFYxYJ8S';
+    let cloudBackupSyncTimer = null;
+    let cloudBackupSyncInProgress = false;
+    let cloudBackupSyncPending = false;
+    let cloudBackupReady = false;
 
     const WORKOUT_DAYS = [
       {
@@ -2958,6 +2992,7 @@
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        scheduleCloudBackupSync();
         const st = document.getElementById('saveStatus');
         if (st) {
           st.style.opacity = '1';
@@ -2966,6 +3001,255 @@
         }
       } catch (e) {
         // Ignore storage quota issues safely
+      }
+    }
+
+    function normalizeCloudBackupCode(value) {
+      const code = String(value || '').replace(/[\s-]/g, '').toUpperCase();
+      return /^[A-F0-9]{32}$/.test(code) ? code : '';
+    }
+
+    function formatCloudBackupCode(code) {
+      return code.match(/.{1,4}/g)?.join('-') || '';
+    }
+
+    function getStoredCloudBackupCode() {
+      return normalizeCloudBackupCode(localStorage.getItem(CLOUD_BACKUP_CODE_KEY));
+    }
+
+    function setCloudBackupStatus(message, isError = false) {
+      document.querySelectorAll('.cloud-backup-status').forEach(status => {
+        status.textContent = message;
+        status.style.color = isError ? 'var(--danger)' : '';
+      });
+    }
+
+    function openCloudBackupModal() {
+      const code = getStoredCloudBackupCode();
+      const input = document.getElementById('cloudBackupCode');
+      if (input) input.value = formatCloudBackupCode(code);
+      if (code && !cloudBackupReady) {
+        setCloudBackupStatus('Mã đã lưu trên thiết bị. Hãy khôi phục để nạp dữ liệu mới nhất trước khi đồng bộ tiếp.');
+      } else if (!code) {
+        setCloudBackupStatus('Chưa kết nối mã sao lưu cloud.');
+      }
+      const modal = document.getElementById('cloudBackupModal');
+      if (modal) modal.classList.add('show');
+      if (input) input.focus({ preventScroll: true });
+    }
+
+    function closeCloudBackupModal() {
+      const modal = document.getElementById('cloudBackupModal');
+      if (modal) modal.classList.remove('show');
+    }
+
+    async function cloudBackupRpc(functionName, payload) {
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${functionName}`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_PUBLISHABLE_KEY,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload),
+        cache: 'no-store'
+      });
+      const responseText = await response.text();
+      if (!response.ok) {
+        let detail = responseText;
+        try {
+          const parsed = JSON.parse(responseText);
+          detail = parsed.message || parsed.details || parsed.hint || parsed.error || responseText;
+        } catch (error) {
+          detail = responseText;
+        }
+        throw new Error(detail || `HTTP ${response.status}`);
+      }
+      return responseText ? JSON.parse(responseText) : null;
+    }
+
+    function generateCloudBackupCode() {
+      if (!window.crypto || typeof window.crypto.getRandomValues !== 'function') {
+        throw new Error('Trình duyệt không hỗ trợ tạo mã bảo mật.');
+      }
+      const bytes = new Uint8Array(16);
+      window.crypto.getRandomValues(bytes);
+      return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function normalizeCloudBackupState(parsed) {
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Dữ liệu sao lưu trên cloud không hợp lệ.');
+      }
+      const record = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+      const def = getDefaultState();
+      const armorDraft = record(parsed.armorDraft);
+      return {
+        ...def,
+        ...parsed,
+        profile: { ...def.profile, ...record(parsed.profile) },
+        drafts: record(parsed.drafts),
+        exerciseNotes: record(parsed.exerciseNotes),
+        recoveryChecks: record(parsed.recoveryChecks),
+        armorDraft: { ...def.armorDraft, ...armorDraft, checked: record(armorDraft.checked) },
+        aclChecklist: record(parsed.aclChecklist),
+        rsaConfig: { ...def.rsaConfig, ...record(parsed.rsaConfig) },
+        history: Array.isArray(parsed.history) ? parsed.history : [],
+        freeNotes: Array.isArray(parsed.freeNotes) ? parsed.freeNotes : []
+      };
+    }
+
+    function scheduleCloudBackupSync() {
+      if (!cloudBackupReady) return;
+      clearTimeout(cloudBackupSyncTimer);
+      cloudBackupSyncTimer = setTimeout(() => syncCloudBackup(false), 1200);
+    }
+
+    async function syncCloudBackup(showFeedback = true) {
+      const code = getStoredCloudBackupCode();
+      const inputCode = normalizeCloudBackupCode(document.getElementById('cloudBackupCode')?.value);
+      if (!code) {
+        const message = 'Hãy tạo mã sao lưu hoặc khôi phục dữ liệu bằng mã trước khi sao lưu.';
+        setCloudBackupStatus(message, true);
+        if (showFeedback) showToast(message, true);
+        return;
+      }
+      if (inputCode !== code) {
+        const message = 'Mã đang nhập khác với mã đã kết nối. Hãy khôi phục bằng mã mới trước khi sao lưu.';
+        setCloudBackupStatus(message, true);
+        if (showFeedback) showToast(message, true);
+        return;
+      }
+      if (!cloudBackupReady) {
+        if (!showFeedback) return;
+        openConfirm(
+          'Ghi đè bản sao lưu cloud?',
+          'Dữ liệu hiện có trên thiết bị này sẽ thay bản cloud. Nếu muốn lấy dữ liệu mới nhất từ cloud, hãy chọn Khôi phục / kết nối thay vì ghi đè.',
+          () => {
+            cloudBackupReady = true;
+            syncCloudBackup(true);
+          }
+        );
+        return;
+      }
+      if (cloudBackupSyncInProgress) {
+        cloudBackupSyncPending = true;
+        return;
+      }
+
+      cloudBackupSyncInProgress = true;
+      setCloudBackupStatus('Đang sao lưu dữ liệu lên cloud...');
+      try {
+        if (JSON.stringify(state).length > 1000000) {
+          throw new Error('Dữ liệu vượt quá giới hạn sao lưu 1 MB.');
+        }
+        const saved = await cloudBackupRpc('save_workout_backup', {
+          p_code: code,
+          p_data: state
+        });
+        if (saved !== true) {
+          throw new Error('Không tìm thấy mã sao lưu. Hãy khôi phục lại bằng mã tài khoản.');
+        }
+        setCloudBackupStatus(`Đã đồng bộ lúc ${new Date().toLocaleTimeString('vi-VN')}.`);
+        if (showFeedback) showToast('Đã sao lưu dữ liệu lên cloud.');
+      } catch (error) {
+        const message = `Sao lưu cloud thất bại: ${error.message || 'Lỗi không xác định.'}`;
+        setCloudBackupStatus(message, true);
+        if (showFeedback) showToast(message, true);
+      } finally {
+        cloudBackupSyncInProgress = false;
+        if (cloudBackupSyncPending) {
+          cloudBackupSyncPending = false;
+          scheduleCloudBackupSync();
+        }
+      }
+    }
+
+    function createCloudBackupAccount() {
+      if (getStoredCloudBackupCode()) {
+        openConfirm(
+          'Tạo mã sao lưu mới?',
+          'Mã mới sẽ tạo một bản sao lưu riêng và thay mã đang dùng trên thiết bị này. Mã cũ vẫn truy cập được bản sao lưu cũ.',
+          () => createCloudBackupAccountNow()
+        );
+        return;
+      }
+      createCloudBackupAccountNow();
+    }
+
+    async function createCloudBackupAccountNow() {
+      setCloudBackupStatus('Đang tạo mã và sao lưu dữ liệu...');
+      try {
+        const code = generateCloudBackupCode();
+        if (JSON.stringify(state).length > 1000000) {
+          throw new Error('Dữ liệu vượt quá giới hạn sao lưu 1 MB.');
+        }
+        await cloudBackupRpc('create_workout_backup', {
+          p_code: code,
+          p_data: state
+        });
+        localStorage.setItem(CLOUD_BACKUP_CODE_KEY, code);
+        cloudBackupReady = true;
+        const input = document.getElementById('cloudBackupCode');
+        if (input) input.value = formatCloudBackupCode(code);
+        setCloudBackupStatus('Mã đã tạo và dữ liệu đã được sao lưu.');
+        showToast('Đã tạo mã sao lưu. Hãy lưu mã này để khôi phục trên thiết bị khác.');
+      } catch (error) {
+        const message = `Không thể tạo mã sao lưu: ${error.message || 'Lỗi không xác định.'}`;
+        setCloudBackupStatus(message, true);
+        showToast(message, true);
+      }
+    }
+
+    async function restoreCloudBackupFromInput() {
+      const input = document.getElementById('cloudBackupCode');
+      const code = normalizeCloudBackupCode(input?.value);
+      if (!code) {
+        const message = 'Mã sao lưu phải có đủ 32 ký tự hệ thập lục phân.';
+        setCloudBackupStatus(message, true);
+        showToast(message, true);
+        return;
+      }
+
+      setCloudBackupStatus('Đang tìm dữ liệu theo mã...');
+      try {
+        const data = await cloudBackupRpc('restore_workout_backup', { p_code: code });
+        if (!data) throw new Error('Không tìm thấy dữ liệu cho mã này.');
+        const backupState = normalizeCloudBackupState(data);
+        setCloudBackupStatus('Đã tìm thấy dữ liệu. Xác nhận để thay dữ liệu trên thiết bị này.');
+        openConfirm(
+          'Khôi phục dữ liệu từ mã?',
+          'Dữ liệu tập luyện đang có trên thiết bị này sẽ được thay bằng dữ liệu trong bản sao lưu cloud.',
+          () => applyCloudBackupState(code, backupState)
+        );
+      } catch (error) {
+        const message = `Không thể khôi phục dữ liệu: ${error.message || 'Lỗi không xác định.'}`;
+        setCloudBackupStatus(message, true);
+        showToast(message, true);
+      }
+    }
+
+    function applyCloudBackupState(code, backupState) {
+      try {
+        clearTimeout(cloudBackupSyncTimer);
+        cloudBackupSyncPending = false;
+        localStorage.setItem(CLOUD_BACKUP_CODE_KEY, code);
+        const input = document.getElementById('cloudBackupCode');
+        if (input) input.value = formatCloudBackupCode(code);
+        state = backupState;
+        if (window.matchMedia('(max-width: 960px)').matches) {
+          state.activeTab = 'workout';
+          state.selectedDay = getTodayDayId();
+        }
+        cloudBackupReady = true;
+        saveState();
+        applyAppearance();
+        renderCurrentTab();
+        setCloudBackupStatus('Đã khôi phục dữ liệu và kết nối đồng bộ cloud.');
+        showToast('Đã khôi phục dữ liệu từ mã tài khoản.');
+      } catch (error) {
+        const message = `Không thể lưu dữ liệu đã khôi phục: ${error.message || 'Lỗi không xác định.'}`;
+        setCloudBackupStatus(message, true);
+        showToast(message, true);
       }
     }
 
@@ -6731,6 +7015,7 @@
     function renderSettings() {
       const el = document.getElementById('tab-settings');
       if (!el) return;
+      const activeBackupCode = getStoredCloudBackupCode();
 
       el.innerHTML = `
         <div class="mb-12 stagger-1">
@@ -6814,6 +7099,15 @@
           </div>
         </div>
 
+        <div class="card spotlight mb-12">
+          <h2 class="card-title">Sao lưu đám mây</h2>
+          <p class="small muted">Tạo mã tài khoản để lưu và khôi phục dữ liệu tập luyện trên nhiều thiết bị.</p>
+          <div class="flex-between card-alt">
+            <div class="cloud-backup-status xs muted">${activeBackupCode ? 'Mã đã lưu trên thiết bị.' : 'Chưa kết nối mã sao lưu cloud.'}</div>
+            <button type="button" class="btn btn-sm btn-primary" onclick="openCloudBackupModal()">Quản lý mã tài khoản</button>
+          </div>
+        </div>
+
         <div class="card spotlight stagger-3">
           <h2 class="card-title">Quy tắc Progressive Overload</h2>
           <div class="table-wrap">
@@ -6858,6 +7152,8 @@
       setHistoryFilter, changeChartExercise, deleteHistoryEntry,
       updateProfileField, toggleSoundEnabled, seedSampleData, exportJson,
       triggerImportJson, handleImportJson, resetAllData, closeConfirm,
+      openCloudBackupModal, closeCloudBackupModal,
+      createCloudBackupAccount, restoreCloudBackupFromInput, syncCloudBackup,
       openSimModal, closeSimModal, toggleSimPlay, setSimSpeed, setSimStyle, syncStickSimulations
     });
 
