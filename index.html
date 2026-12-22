@@ -1340,12 +1340,24 @@
 
     @media (max-width: 780px) {
       .set-row {
-        grid-template-columns: 30px 28px 1fr 1fr 28px;
+        grid-template-columns: 24px 28px repeat(3, minmax(0, 1fr)) 28px;
+        grid-template-areas:
+          "index check . . . delete"
+          "load load load reps reps reps"
+          "rir rir rir rir rir rir";
       }
-      .set-row .rir-pills {
-        grid-column: 1 / -1;
-        justify-content: flex-start;
-        padding-top: 2px;
+      .set-index { grid-area: index; }
+      .set-row .set-check-btn { grid-area: check; }
+      .set-load-group { grid-area: load; min-width: 0; }
+      .set-reps-group { grid-area: reps; min-width: 0; }
+      .set-row .rir-pills { grid-area: rir; padding-top: 2px; }
+      .set-row .set-del { grid-area: delete; justify-self: end; }
+      .set-row .step-group { gap: 2px; min-width: 0; }
+      .set-row .step-group input {
+        min-width: 0;
+        flex: 1;
+        padding: 6px 2px;
+        text-align: center;
       }
     }
 
@@ -1910,6 +1922,55 @@
         linear-gradient(180deg, #ffffff 0%, #eff1f5 100%);
       background-size: 100% 100%, 22px 22px, 22px 22px, 100% 100%;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 20px rgba(15, 17, 24, 0.06);
+    }
+    @media (max-width: 960px) {
+      .stick-preview,
+      body.theme-light .stick-preview {
+        background: var(--bg-input);
+        border-color: var(--border-strong);
+        box-shadow: none;
+        transition: none;
+      }
+      .stick-preview::before,
+      .stick-preview::after {
+        display: none;
+      }
+      .stick-preview:hover {
+        transform: none;
+        border-color: var(--border-strong);
+        box-shadow: none;
+      }
+      .stick-sim-tag,
+      body.theme-light .stick-sim-tag {
+        background: var(--bg-card);
+        border-color: var(--border-strong);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      .stick-sim-tag::before {
+        animation: none;
+        box-shadow: none;
+      }
+      .stick-sim-tag.iso::before {
+        box-shadow: none;
+      }
+      .sim-modal-stage,
+      body.theme-light .sim-modal-stage {
+        background: var(--bg-input);
+        border-color: var(--border-strong);
+        box-shadow: none;
+      }
+      .sim-hud-pill,
+      body.theme-light .sim-hud-pill {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      #simModalMuscleDot {
+        box-shadow: none !important;
+      }
+      .sim-style-toggle {
+        display: none;
+      }
     }
     @media (max-width: 600px) {
       .ex-card-header {
@@ -3574,14 +3635,14 @@
                 </div>
                 ${sets.map((s, sIdx) => `
                   <div class="set-row ${s.done ? 'done' : ''}">
-                    <span class="mono xs muted">#${sIdx + 1}</span>
+                    <span class="mono xs muted set-index">#${sIdx + 1}</span>
                     <button type="button" class="set-check-btn ${s.done ? 'checked' : ''}" onclick="updateSet('${day.id}','${ex.id}',${sIdx},'done',${!s.done})" aria-label="Đánh dấu hoàn thành set ${sIdx + 1}">✓</button>
-                    <div class="step-group">
+                    <div class="step-group set-load-group">
                       <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',-2.5)">−</button>
                       <input type="text" value="${escapeHtml(s.load)}" placeholder="kg / BW" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'load',this.value)" />
                       <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',2.5)">+</button>
                     </div>
-                    <div class="step-group">
+                    <div class="step-group set-reps-group">
                       <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',-1)">−</button>
                       <input type="text" value="${escapeHtml(s.reps)}" placeholder="reps" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'reps',this.value)" />
                       <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',1)">+</button>
@@ -3954,6 +4015,11 @@
       reduced: window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : false
     };
 
+    const MOBILE_SIM_MQ = window.matchMedia ? window.matchMedia('(max-width: 960px)') : null;
+    function isMobileSim() {
+      return !!(MOBILE_SIM_MQ && MOBILE_SIM_MQ.matches);
+    }
+
     const SIM_MUSCLE_INFO = {
       ua_bench: { label: 'Ngực • Vai trước • Tay sau', color: '#ff6b00', zone: 'upper_push' },
       uc_speedbench: { label: 'Tốc độ phát lực đẩy (RFD)', color: '#ff9233', zone: 'upper_push' },
@@ -4112,6 +4178,7 @@
     }
 
     function sHeatAura(p1, p2, w, color, opacity = 0.26) {
+      if (isMobileSim()) return '';
       return (
         sLine(p1, p2, w + 5.2, color, opacity * 0.42) +
         sLine(p1, p2, w + 1.6, color, opacity)
@@ -4119,6 +4186,7 @@
     }
 
     function sPulse(cx, cy, t, baseR = 5.2, color = '#ff6b00') {
+      if (isMobileSim()) return '';
       const ph = (t * 1.1) % 1;
       return (
         sCircle(cx, cy, baseR + ph * 8.5, 'none', color, 1.5, (1 - ph) * 0.85) +
@@ -4129,6 +4197,9 @@
 
     function sFloor(y = 76) {
       const pal = getRigPalette();
+      if (isMobileSim()) {
+        return sLine([8, y], [112, y], 1.1, pal.floorLine);
+      }
       let g = `<polygon points="10,${_f(y)} 110,${_f(y)} 116,${_f(y + 9)} 4,${_f(y + 9)}" fill="${pal.floorDeck}"/>`;
       g += sLine([6, y], [114, y], 1.25, pal.floorLine);
       for (let x = 20; x <= 100; x += 16) {
@@ -4139,6 +4210,7 @@
     }
 
     function sShadow(cx, y = 76.2, rx = 14, elevation = 0) {
+      if (isMobileSim()) return '';
       const pal = getRigPalette();
       const scale = Math.max(0.42, 1 - elevation * 0.02);
       return `<ellipse cx="${_f(cx)}" cy="${_f(y)}" rx="${_f(rx * scale)}" ry="${_f(2.4 * scale)}" fill="${pal.shadow}" opacity="${(0.82 * scale).toFixed(2)}"/>`;
@@ -4163,6 +4235,12 @@
 
     function sPlate(cx, cy, r = 6.8) {
       const pal = getRigPalette();
+      if (isMobileSim()) {
+        return (
+          sCircle(cx, cy, r, pal.propDark, pal.propAccent, 1.4) +
+          sCircle(cx, cy, r * 0.24, pal.propAccent)
+        );
+      }
       return (
         sCircle(cx, cy, r + 0.5, pal.shadow, 'none', 0, 0.35) +
         sCircle(cx, cy, r, pal.propDark, pal.propAccent, 1.5) +
@@ -4219,6 +4297,7 @@
     }
 
     function sJointHub(pt, r = 2.0, color = '#ff6b00') {
+      if (isMobileSim()) return sCircle(pt[0], pt[1], r * 0.8, color);
       const pal = getRigPalette();
       return (
         sCircle(pt[0], pt[1], r + 0.7, pal.jointBg) +
@@ -4251,6 +4330,32 @@
         if (p.rEl && p.rWr) g += sLimb(sh, p.rEl, 4.0, 2.9, gc, gAlpha) + sLimb(p.rEl, p.rWr, 2.9, 2.1, gc, gAlpha);
         g += sCircle(p.head[0], p.head[1], headR, gc, 'none', 0, gAlpha);
         return g;
+      }
+
+      /* ---------- MOBILE STICK FIGURE MODE (NGƯỜI QUE) ---------- */
+      if (isMobileSim()) {
+        const stickColor = pal.body;
+        const backColor = pal.back;
+        let st = '';
+        if (p.lKn && p.lAn) {
+          st += sLine(hip, p.lKn, 2.0, backColor) + sLine(p.lKn, p.lAn, 1.8, backColor);
+        }
+        if (p.lEl && p.lWr) {
+          st += sLine(sh, p.lEl, 1.8, backColor) + sLine(p.lEl, p.lWr, 1.6, backColor);
+        }
+        st += sLine(sh, hip, 2.4, stickColor);
+        st += sLine(sh, p.head, 1.9, stickColor);
+        if (p.rKn && p.rAn) {
+          st += sLine(hip, p.rKn, 2.3, stickColor) + sLine(p.rKn, p.rAn, 2.0, stickColor);
+        }
+        if (p.rEl && p.rWr) {
+          st += sLine(sh, p.rEl, 2.0, stickColor) + sLine(p.rEl, p.rWr, 1.8, stickColor);
+        }
+        st += sCircle(p.head[0], p.head[1], headR * 0.88, pal.jointBg, stickColor, 1.9);
+        (opts.joints || [sh, hip, p.rKn, p.rEl].filter(Boolean)).forEach(j => {
+          st += sCircle(j[0], j[1], 1.6, accent);
+        });
+        return st;
       }
 
       /* ---------- X-RAY BIOMECHANICAL SKELETON MODE ---------- */
@@ -4364,6 +4469,7 @@
 
     function sHandGrip(cx, cy, r = 3.2) {
       const pal = getRigPalette();
+      if (isMobileSim()) return sCircle(cx, cy, r * 0.72, pal.accent);
       return sCircle(cx, cy, r, pal.bodyAlt, pal.jointBg, 0.9) + sCircle(cx, cy, r * 0.45, pal.accent);
     }
 
@@ -4525,16 +4631,23 @@
           if (!isGhost) {
             s += sShadow(52, 76.2, 34);
             s += sRect(16, 53, 58, 23, pal.propDark, pal.propEdge, 3);
-            s += sLine([19, 55], [71, 55], 1.1, pal.bodyRim);
-            s += sHeatAura([46, 47], [wrX, wrY], 7.0, '#f59e0b', 0.28);
-            s += sLimb([20, 47], [wrX, wrY], 11.2, 6.2, pal.body);
-            s += sLine([22, 47], [wrX, wrY], 1.1, pal.bone);
-            // Wrist wrap strap accent
-            s += sLine([wrX - 4, wrY - 3.3], [wrX - 4, wrY + 3.3], 2.4, pal.accent);
-            s += sLimb([wrX, wrY], [handX, handY], 5.6, 4.8, pal.bodyAlt);
-            s += sDumbbell(handX, handY, true);
-            s += sHandGrip(handX, handY, 2.8);
-            s += sJointHub([wrX, wrY], 2.5, '#f59e0b');
+            if (isMobileSim()) {
+              s += sLine([20, 47], [wrX, wrY], 2.8, pal.body);
+              s += sLine([wrX, wrY], [handX, handY], 2.2, pal.bodyAlt);
+              s += sDumbbell(handX, handY, true);
+              s += sCircle(wrX, wrY, 1.9, '#f59e0b');
+            } else {
+              s += sLine([19, 55], [71, 55], 1.1, pal.bodyRim);
+              s += sHeatAura([46, 47], [wrX, wrY], 7.0, '#f59e0b', 0.28);
+              s += sLimb([20, 47], [wrX, wrY], 11.2, 6.2, pal.body);
+              s += sLine([22, 47], [wrX, wrY], 1.1, pal.bone);
+              // Wrist wrap strap accent
+              s += sLine([wrX - 4, wrY - 3.3], [wrX - 4, wrY + 3.3], 2.4, pal.accent);
+              s += sLimb([wrX, wrY], [handX, handY], 5.6, 4.8, pal.bodyAlt);
+              s += sDumbbell(handX, handY, true);
+              s += sHandGrip(handX, handY, 2.8);
+              s += sJointHub([wrX, wrY], 2.5, '#f59e0b');
+            }
             s += sArrow(93, 60, 93, 33, '#ff9233');
           }
           break;
@@ -4917,14 +5030,22 @@
           if (!isGhost) {
             s += sShadow(60, 76.2, 36);
             s += sRect(22, 54, 76, 22, pal.propDark, pal.propEdge, 3);
-            s += sLine([25, 56], [95, 56], 1.0, pal.bodyRim);
-            s += `<path d="M35,25 A29,29 0 0,1 85,25" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="3 2.5" fill="none" opacity="0.88"/>`;
-            s += sHeatAura([34, 48], [cx, cy], 7.0, '#38bdf8', 0.25);
-            s += sLimb([24, 48], [cx, cy], 10.6, 6.2, pal.body);
-            s += sLine([26, 48], [cx, cy], 1.0, pal.bone);
-            s += sLine([cx, cy], [tx, ty], 3.4, pal.accentHi);
-            s += sRect(tx - 4.4, ty - 4.4, 8.8, 8.8, pal.propDark, pal.propAccent, 2.2);
-            s += sJointHub([cx, cy], 3.4, '#38bdf8');
+            if (isMobileSim()) {
+              s += `<path d="M35,25 A29,29 0 0,1 85,25" stroke="#38bdf8" stroke-width="1.3" stroke-dasharray="3 2.5" fill="none" opacity="0.8"/>`;
+              s += sLine([24, 48], [cx, cy], 2.8, pal.body);
+              s += sLine([cx, cy], [tx, ty], 2.4, pal.accentHi);
+              s += sRect(tx - 4.4, ty - 4.4, 8.8, 8.8, pal.propDark, pal.propAccent, 2.2);
+              s += sCircle(cx, cy, 2.2, '#38bdf8');
+            } else {
+              s += sLine([25, 56], [95, 56], 1.0, pal.bodyRim);
+              s += `<path d="M35,25 A29,29 0 0,1 85,25" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="3 2.5" fill="none" opacity="0.88"/>`;
+              s += sHeatAura([34, 48], [cx, cy], 7.0, '#38bdf8', 0.25);
+              s += sLimb([24, 48], [cx, cy], 10.6, 6.2, pal.body);
+              s += sLine([26, 48], [cx, cy], 1.0, pal.bone);
+              s += sLine([cx, cy], [tx, ty], 3.4, pal.accentHi);
+              s += sRect(tx - 4.4, ty - 4.4, 8.8, 8.8, pal.propDark, pal.propAccent, 2.2);
+              s += sJointHub([cx, cy], 3.4, '#38bdf8');
+            }
           }
           break;
         }
@@ -5178,10 +5299,14 @@
           const cur = _pt(center, target, k);
           const prev = _pt(center, target, Math.max(0, k - 0.22));
           s += sLine(center, target, 1.4, pal.accentHi, 0.72, '2.5 2.5');
-          s += sPulse(target[0], target[1], t, 4.4, '#10b981');
-          s += sCircle(prev[0], prev[1], 4.2, pal.accentHi, 'none', 0, 0.28);
-          s += sCircle(cur[0], cur[1], 6.4, pal.accent, 'none', 0, 0.22);
-          s += sCircle(cur[0], cur[1], 4.6, pal.accent, pal.body, 1.6);
+          if (isMobileSim()) {
+            s += sCircle(cur[0], cur[1], 4.2, pal.accent, pal.body, 1.4);
+          } else {
+            s += sPulse(target[0], target[1], t, 4.4, '#10b981');
+            s += sCircle(prev[0], prev[1], 4.2, pal.accentHi, 'none', 0, 0.28);
+            s += sCircle(cur[0], cur[1], 6.4, pal.accent, 'none', 0, 0.22);
+            s += sCircle(cur[0], cur[1], 4.6, pal.accent, pal.body, 1.6);
+          }
           break;
         }
 
@@ -5498,7 +5623,7 @@
     function renderStickScene(rawId, t) {
       const alias = { uc_pullup: 'ua_pullup', lb_calf: 'la_calf' };
       const id = alias[rawId] || rawId;
-      const showGhost = GHOST_EXERCISES.has(id) && simEngine.style !== 'xray' && !simEngine.reduced;
+      const showGhost = !isMobileSim() && GHOST_EXERCISES.has(id) && simEngine.style !== 'xray' && !simEngine.reduced;
       if (showGhost) {
         return (
           renderStickPose(id, Math.max(0, t - 0.22), { isGhost: true, ghostAlpha: 0.12 }) +
@@ -5563,7 +5688,7 @@
         b.classList.toggle('active', b.dataset.style === simEngine.style);
       });
       const badge = document.getElementById('simModalModeBadge');
-      if (badge) badge.textContent = simEngine.style === 'xray' ? 'X-RAY RIG' : 'CYBER RIG v2';
+      if (badge) badge.textContent = isMobileSim() ? 'STICK RIG' : (simEngine.style === 'xray' ? 'X-RAY RIG' : 'CYBER RIG v2');
     }
 
     function setSimStyle(mode) {
@@ -6453,6 +6578,7 @@
       window.matchMedia('(max-width: 960px)').addEventListener('change', event => {
         if (event.matches) switchTab('workout');
         else renderCurrentTab();
+        updateSimStyleButtons();
       });
       initKineticCanvas();
       syncStickSimulations();
