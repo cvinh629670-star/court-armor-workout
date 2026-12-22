@@ -1,4 +1,4 @@
-const CACHE_NAME = 'court-armor-app-v2';
+const CACHE_NAME = 'court-armor-app-v3';
 const APP_FILES = ['index.html', 'manifest.webmanifest', 'icons/app-icon.svg'];
 
 self.addEventListener('install', event => {

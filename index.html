@@ -3606,7 +3606,15 @@
       showToast(state.deloadMode ? 'Đã bật chế độ Deload (giảm 25–35% volume).' : 'Đã tắt chế độ Deload.');
     }
 
-    function stepSetField(dayId, exId, idx, field, delta) {
+    function findSetRowEl(triggerEl, exId, idx) {
+      if (triggerEl && typeof triggerEl.closest === 'function') {
+        const direct = triggerEl.closest('.set-row');
+        if (direct) return direct;
+      }
+      return document.querySelector(`.ex-card[data-ex-id="${exId}"] .set-row[data-set-idx="${idx}"]`);
+    }
+
+    function stepSetField(dayId, exId, idx, field, delta, triggerEl) {
       const draft = ensureDayDraft(dayId);
       const setObj = draft?.sets?.[exId]?.[idx];
       if (!setObj) return;
@@ -3620,27 +3628,53 @@
         setObj.reps = next ? String(next) : '';
       }
       saveState();
-      renderWorkout();
-      syncStickSimulations();
+      const row = findSetRowEl(triggerEl, exId, idx);
+      if (row) {
+        const input = row.querySelector(field === 'load' ? '.set-load-group input' : '.set-reps-group input');
+        if (input) input.value = setObj[field];
+      }
     }
 
-    function updateSet(dayId, exId, idx, field, value) {
+    function updateSet(dayId, exId, idx, field, value, triggerEl) {
       const draft = ensureDayDraft(dayId);
       const setObj = draft?.sets?.[exId]?.[idx];
       if (!setObj) return;
-      setObj[field] = value;
+      const nextVal = field === 'done'
+        ? (value === null || value === undefined ? !setObj.done : !!value)
+        : value;
+      setObj[field] = nextVal;
       saveState();
       if (field === 'done') {
-        if (value) {
+        if (nextVal) {
           const day = WORKOUT_DAYS.find(d => d.id === dayId);
           const ex = day?.exercises?.find(e => e.id === exId);
           if (ex) startRestTimer(ex.restSec, `Nghỉ: ${ex.name}`);
         }
-        renderWorkout();
-        syncStickSimulations();
+        const row = findSetRowEl(triggerEl, exId, idx);
+        if (row) {
+          row.classList.toggle('done', nextVal);
+          const btn = row.querySelector('.set-check-btn');
+          if (btn) {
+            btn.classList.toggle('checked', nextVal);
+            btn.setAttribute('aria-pressed', String(nextVal));
+            const txt = btn.querySelector('.set-check-txt');
+            if (txt) txt.textContent = nextVal ? 'Đã xong' : 'Xong';
+          }
+          const card = row.closest('.ex-card');
+          if (card) {
+            const sets = draft.sets[exId] || [];
+            const doneCount = sets.filter(s => s.done).length;
+            card.classList.toggle('completed', sets.length > 0 && doneCount === sets.length);
+            card.classList.toggle('in-progress', doneCount > 0 && doneCount < sets.length);
+          }
+        }
       } else if (field === 'rir') {
-        renderWorkout();
-        syncStickSimulations();
+        const row = findSetRowEl(triggerEl, exId, idx);
+        if (row) {
+          row.querySelectorAll('.rir-pill').forEach(p => {
+            p.classList.toggle('active', p.dataset.rir === String(nextVal));
+          });
+        }
       }
     }
 
@@ -3839,7 +3873,7 @@
             const stateCls = doneCount === sets.length && sets.length ? 'completed' : (doneCount > 0 ? 'in-progress' : '');
 
             return `
-              <div class="ex-card ${stateCls}">
+              <div class="ex-card ${stateCls}" data-ex-id="${ex.id}">
                 <div class="ex-card-header">
                   <div class="ex-card-main">
                     <div class="flex gap-12" style="align-items:flex-start;">
@@ -3879,10 +3913,10 @@
                   <span>Set</span><span>Xong</span><span>Mức tải</span><span>Reps / Thời gian</span><span>RIR</span><span></span>
                 </div>
                 ${sets.map((s, sIdx) => `
-                  <div class="set-row ${s.done ? 'done' : ''}">
+                  <div class="set-row ${s.done ? 'done' : ''}" data-set-idx="${sIdx}">
                     <div class="set-head-group">
                       <span class="mono xs set-index">#${sIdx + 1}</span>
-                      <button type="button" class="set-check-btn ${s.done ? 'checked' : ''}" onclick="updateSet('${day.id}','${ex.id}',${sIdx},'done',${!s.done})" aria-label="Đánh dấu hoàn thành set ${sIdx + 1}">
+                      <button type="button" class="set-check-btn ${s.done ? 'checked' : ''}" aria-pressed="${!!s.done}" onclick="updateSet('${day.id}','${ex.id}',${sIdx},'done',null,this)" aria-label="Đánh dấu hoàn thành set ${sIdx + 1}">
                         <span class="set-check-ico">✓</span>
                         <span class="set-check-txt">${s.done ? 'Đã xong' : 'Xong'}</span>
                       </button>
@@ -3890,23 +3924,23 @@
                     <div class="set-field set-load-group">
                       <span class="set-mobile-lbl">Mức tải</span>
                       <div class="step-group">
-                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',-2.5)">−</button>
-                        <input type="text" value="${escapeHtml(s.load)}" placeholder="kg / BW" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'load',this.value)" />
-                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',2.5)">+</button>
+                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',-2.5,this)">−</button>
+                        <input type="text" value="${escapeHtml(s.load)}" placeholder="kg / BW" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'load',this.value,this)" />
+                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',2.5,this)">+</button>
                       </div>
                     </div>
                     <div class="set-field set-reps-group">
                       <span class="set-mobile-lbl">Reps</span>
                       <div class="step-group">
-                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',-1)">−</button>
-                        <input type="text" value="${escapeHtml(s.reps)}" placeholder="reps" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'reps',this.value)" />
-                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',1)">+</button>
+                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',-1,this)">−</button>
+                        <input type="text" value="${escapeHtml(s.reps)}" placeholder="reps" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'reps',this.value,this)" />
+                        <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',1,this)">+</button>
                       </div>
                     </div>
                     <div class="rir-pills" title="Reps In Reserve">
                       <span class="set-rir-lbl">RIR <span>(dư rep)</span></span>
                       <div class="set-rir-group">
-                        ${['1', '2', '3'].map(r => `<button type="button" class="rir-pill ${String(s.rir) === r ? 'active' : ''}" onclick="updateSet('${day.id}','${ex.id}',${sIdx},'rir','${r}')">${r}</button>`).join('')}
+                        ${['1', '2', '3'].map(r => `<button type="button" class="rir-pill ${String(s.rir) === r ? 'active' : ''}" data-rir="${r}" onclick="updateSet('${day.id}','${ex.id}',${sIdx},'rir','${r}',this)">${r}</button>`).join('')}
                       </div>
                     </div>
                     <button type="button" class="set-del" onclick="removeSet('${day.id}','${ex.id}',${sIdx})" title="Xóa set">×</button>
