@@ -1353,6 +1353,32 @@
       color: var(--text-main);
       height: 100%;
     }
+    .step-group .set-value-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-main);
+      min-width: 0;
+      flex: 1;
+      height: 100%;
+      padding: 0 4px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .step-group .set-value-btn.is-empty {
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+    .step-group .set-value-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: -3px;
+    }
     .step-group input::placeholder {
       color: var(--text-dim);
       font-weight: 500;
@@ -1578,6 +1604,10 @@
         font-size: 0.8rem;
         padding: 0 3px;
       }
+      .set-row .step-group .set-value-btn {
+        font-size: 0.8rem;
+        padding: 0 3px;
+      }
       .set-row .rir-pills {
         grid-area: rir;
         display: flex;
@@ -1608,6 +1638,70 @@
         width: 34px;
         height: 26px;
         border-radius: 6px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .ex-card::before {
+        transition: none;
+      }
+      .ex-card.in-progress::before {
+        box-shadow: none;
+      }
+      .set-row,
+      body.theme-light .set-row {
+        background: var(--bg-card-elevated);
+        border-left: 3px solid rgba(255, 107, 0, 0.55);
+        box-shadow: none;
+        transition: none;
+      }
+      .set-row.done,
+      body.theme-light .set-row.done {
+        background: var(--success-soft);
+        border-color: rgba(16, 185, 129, 0.42);
+        border-left-color: var(--success);
+        box-shadow: none;
+      }
+      .step-group,
+      body.theme-light .step-group {
+        background: var(--bg-input);
+        box-shadow: none;
+        transition: none;
+      }
+      .step-group:focus-within {
+        box-shadow: none;
+      }
+      .step-btn,
+      body.theme-light .step-btn {
+        background: var(--bg-card);
+        transition: none;
+      }
+      .set-rir-group,
+      body.theme-light .set-rir-group {
+        box-shadow: none;
+      }
+      .rir-pill {
+        transition: none;
+      }
+      .rir-pill.active {
+        background: var(--accent);
+        box-shadow: none;
+      }
+      .set-check-btn,
+      .set-row .set-check-btn,
+      body.theme-light .set-row .set-check-btn {
+        background: var(--bg-input);
+        transition: none;
+      }
+      .set-check-btn.checked,
+      .set-row .set-check-btn.checked {
+        background: var(--success);
+        border-color: var(--success);
+        transform: none;
+        box-shadow: none;
+      }
+      .set-del {
+        transition: none;
       }
     }
 
@@ -1877,6 +1971,39 @@
       animation: fadeSlideUp 0.22s ease;
     }
 
+    @media (max-width: 960px) {
+      .floating-timer,
+      body.theme-light .floating-timer {
+        background: var(--bg-card);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
+      }
+      .floating-timer.show {
+        animation: none;
+      }
+      .timer-wave {
+        display: none;
+      }
+      .floating-timer.is-running .timer-wave span {
+        animation: none;
+      }
+      .floating-timer .btn-primary {
+        box-shadow: none;
+      }
+      .floating-timer .btn-primary::after {
+        display: none;
+      }
+      .toast,
+      body.theme-light .toast {
+        background: var(--bg-card);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
+        animation: none;
+      }
+    }
+
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -1897,6 +2024,67 @@
       border-radius: var(--radius);
       padding: 22px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .set-number-modal {
+      max-width: 360px;
+      padding: 18px;
+    }
+    .set-number-display {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 8px;
+      min-height: 68px;
+      margin: 12px 0;
+      padding: 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: var(--bg-input);
+      font-family: var(--font-mono);
+      font-size: 2rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .set-number-unit {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .set-number-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .set-number-key {
+      min-height: 52px;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--bg-card-elevated);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .set-number-key:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .set-number-key.secondary {
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+    }
+    .set-number-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    @media (max-width: 420px) {
+      .set-number-modal { padding: 14px; }
+      .set-number-key { min-height: 48px; }
     }
 
     /* Tables */
@@ -2539,6 +2727,41 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="setNumberModal" role="dialog" aria-modal="true" aria-labelledby="setNumberModalTitle" onclick="if(event.target===this) closeSetNumberPad()">
+    <div class="modal-box set-number-modal">
+      <div class="flex-between">
+        <div>
+          <div class="micro-label" id="setNumberModalLabel">Set 1</div>
+          <h3 class="card-title" id="setNumberModalTitle" style="margin:2px 0 0;">Nhập mức tải</h3>
+        </div>
+        <button type="button" class="btn btn-sm btn-icon" onclick="closeSetNumberPad()" aria-label="Đóng bảng nhập số">×</button>
+      </div>
+      <div class="set-number-display" aria-live="polite">
+        <span id="setNumberValue">Nhập số</span>
+        <span class="set-number-unit" id="setNumberUnit"></span>
+      </div>
+      <div class="set-number-keypad" aria-label="Bàn phím nhập số">
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('1')">1</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('2')">2</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('3')">3</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('4')">4</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('5')">5</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('6')">6</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('7')">7</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('8')">8</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('9')">9</button>
+        <button type="button" class="set-number-key secondary" id="setNumberSpecialKey" onclick="pressSetNumberKey('decimal')">,</button>
+        <button type="button" class="set-number-key" onclick="pressSetNumberKey('0')">0</button>
+        <button type="button" class="set-number-key secondary" onclick="pressSetNumberKey('backspace')" aria-label="Xóa số cuối">⌫</button>
+      </div>
+      <div class="set-number-actions">
+        <button type="button" class="btn btn-sm" onclick="pressSetNumberKey('clear')">Xóa</button>
+        <button type="button" class="btn btn-sm btn-primary" id="setNumberConfirmBtn" onclick="confirmSetNumberPad()">Xong</button>
+      </div>
+      <button type="button" class="btn btn-sm mt-8" id="setNumberBodyweightBtn" style="width:100%;" onclick="pressSetNumberKey('bodyweight')">Trọng lượng cơ thể (BW)</button>
+    </div>
+  </div>
+
   <input type="file" id="importJsonInput" accept="application/json" style="display:none" onchange="handleImportJson(event)" />
 
   <script>
@@ -2610,10 +2833,10 @@
         purpose: 'Phát triển sức bật, tốc độ phát lực chân và khả năng đẩy ngang đổi hướng bùng nổ trên sân cầu.',
         exercises: [
           {
-            id: 'la_box', name: 'Box Jump', target: '4 × 3', defaultSets: 4,
+            id: 'la_box', name: 'Explosive Squat', target: '4 × 3', defaultSets: 4,
             restSec: 90, restLabel: '90s', type: 'Power', overloadStep: 0,
-            purpose: 'Phát triển sức bật.',
-            note: 'Tiếp đất êm bằng cả bàn chân, gối thẳng hướng ngón chân; dừng nếu độ cao bật giảm rõ rệt.'
+            purpose: 'Phát triển sức mạnh và tốc độ phát lực qua động tác squat bật nhảy.',
+            note: 'Hạ người có kiểm soát, bật nhanh tối đa và tiếp đất êm với gối thẳng hướng ngón chân.'
           },
           {
             id: 'la_jumpsquat', name: 'Jump Squat', target: '3 × 5', defaultSets: 3,
@@ -2988,6 +3211,7 @@
     let state = loadState();
     let confirmCallback = null;
     let audioCtx = null;
+    let setNumberPadState = null;
 
     function saveState() {
       try {
@@ -3898,6 +4122,26 @@
       return document.querySelector(`.ex-card[data-ex-id="${exId}"] .set-row[data-set-idx="${idx}"]`);
     }
 
+    function formatSetLoad(value) {
+      const raw = String(value ?? '').trim();
+      if (!raw || /^bw$/i.test(raw)) return raw.toUpperCase();
+      if (/^\d+(?:[.,]\d+)?(?:\s*kg)?$/i.test(raw)) {
+        return `${raw.replace(/\s*kg$/i, '').replace(',', '.')} kg`;
+      }
+      return raw;
+    }
+
+    function updateSetFieldDisplay(exId, idx, field, value) {
+      const button = document.querySelector(
+        `.ex-card[data-ex-id="${exId}"] .set-row[data-set-idx="${idx}"] .set-value-btn[data-field="${field}"]`
+      );
+      if (!button) return;
+      const displayValue = field === 'load' ? formatSetLoad(value) : String(value ?? '');
+      button.textContent = displayValue || (field === 'load' ? 'kg / BW' : 'reps');
+      button.classList.toggle('is-empty', !displayValue);
+      button.setAttribute('aria-label', `Nhập ${field === 'load' ? 'mức tải' : 'số reps'} set ${idx + 1}`);
+    }
+
     function stepSetField(dayId, exId, idx, field, delta, triggerEl) {
       const draft = ensureDayDraft(dayId);
       const setObj = draft?.sets?.[exId]?.[idx];
@@ -3911,12 +4155,12 @@
         const next = Math.max(0, Math.round(cur + delta));
         setObj.reps = next ? String(next) : '';
       }
-      saveState();
-      const row = findSetRowEl(triggerEl, exId, idx);
-      if (row) {
-        const input = row.querySelector(field === 'load' ? '.set-load-group input' : '.set-reps-group input');
-        if (input) input.value = setObj[field];
+      if (field === 'load' && idx === 0) {
+        draft.sets[exId].slice(1).forEach(set => { set.load = setObj.load; });
       }
+      saveState();
+      const affectedSets = field === 'load' && idx === 0 ? draft.sets[exId] : [setObj];
+      affectedSets.forEach((set, setIdx) => updateSetFieldDisplay(exId, field === 'load' && idx === 0 ? setIdx : idx, field, set[field]));
     }
 
     function updateSet(dayId, exId, idx, field, value, triggerEl) {
@@ -3925,9 +4169,17 @@
       if (!setObj) return;
       const nextVal = field === 'done'
         ? (value === null || value === undefined ? !setObj.done : !!value)
-        : value;
-      setObj[field] = nextVal;
+        : (field === 'load' ? formatSetLoad(value) : value);
+      if (field === 'load' && idx === 0) {
+        draft.sets[exId].forEach(set => { set.load = nextVal; });
+      } else {
+        setObj[field] = nextVal;
+      }
       saveState();
+      if (field === 'load' || field === 'reps') {
+        const affectedSets = field === 'load' && idx === 0 ? draft.sets[exId] : [setObj];
+        affectedSets.forEach((set, setIdx) => updateSetFieldDisplay(exId, field === 'load' && idx === 0 ? setIdx : idx, field, set[field]));
+      }
       if (field === 'done') {
         if (nextVal) {
           const day = WORKOUT_DAYS.find(d => d.id === dayId);
@@ -3960,6 +4212,86 @@
           });
         }
       }
+    }
+
+    function renderSetNumberPad() {
+      if (!setNumberPadState) return;
+      const { field, value, isBodyweight } = setNumberPadState;
+      const isLoad = field === 'load';
+      const display = document.getElementById('setNumberValue');
+      const unit = document.getElementById('setNumberUnit');
+      const title = document.getElementById('setNumberModalTitle');
+      const specialKey = document.getElementById('setNumberSpecialKey');
+      const bodyweightButton = document.getElementById('setNumberBodyweightBtn');
+      if (display) display.textContent = isBodyweight ? 'BW' : (value || 'Nhập số');
+      if (unit) unit.textContent = isLoad && value && !isBodyweight ? 'kg' : '';
+      if (title) title.textContent = isLoad ? 'Nhập mức tải' : 'Nhập số reps';
+      const label = document.getElementById('setNumberModalLabel');
+      if (label) label.textContent = `Set ${setNumberPadState.idx + 1}`;
+      if (specialKey) {
+        specialKey.textContent = isLoad ? ',' : '⌫';
+        specialKey.setAttribute('aria-label', isLoad ? 'Nhập số thập phân' : 'Xóa số cuối');
+        specialKey.onclick = () => pressSetNumberKey(isLoad ? 'decimal' : 'backspace');
+      }
+      if (bodyweightButton) bodyweightButton.hidden = !isLoad;
+    }
+
+    function openSetNumberPad(dayId, exId, idx, field) {
+      if (field !== 'load' && field !== 'reps') return;
+      const draft = ensureDayDraft(dayId);
+      const set = draft?.sets?.[exId]?.[idx];
+      if (!set) return;
+      const raw = String(set[field] ?? '').trim();
+      const number = parseFirstNumber(raw);
+      setNumberPadState = {
+        dayId,
+        exId,
+        idx,
+        field,
+        value: /^\d+(?:[.,]\d+)?/.test(raw) ? String(number) : '',
+        isBodyweight: field === 'load' && /^bw$/i.test(raw)
+      };
+      renderSetNumberPad();
+      document.getElementById('setNumberModal')?.classList.add('show');
+    }
+
+    function pressSetNumberKey(key) {
+      if (!setNumberPadState) return;
+      if (key === 'clear') {
+        setNumberPadState.value = '';
+        setNumberPadState.isBodyweight = false;
+      } else if (key === 'backspace') {
+        setNumberPadState.value = setNumberPadState.value.slice(0, -1);
+        setNumberPadState.isBodyweight = false;
+      } else if (key === 'bodyweight' && setNumberPadState.field === 'load') {
+        setNumberPadState.value = '';
+        setNumberPadState.isBodyweight = true;
+      } else if (key === 'decimal' && setNumberPadState.field === 'load') {
+        if (!setNumberPadState.value.includes('.')) {
+          setNumberPadState.value = `${setNumberPadState.value || '0'}.`;
+        }
+        setNumberPadState.isBodyweight = false;
+      } else if (/^\d$/.test(key)) {
+        setNumberPadState.value = `${setNumberPadState.isBodyweight ? '' : setNumberPadState.value}${key}`;
+        setNumberPadState.isBodyweight = false;
+      }
+      renderSetNumberPad();
+    }
+
+    function closeSetNumberPad() {
+      setNumberPadState = null;
+      document.getElementById('setNumberModal')?.classList.remove('show');
+    }
+
+    function confirmSetNumberPad() {
+      if (!setNumberPadState) return;
+      const { dayId, exId, idx, field, value, isBodyweight } = setNumberPadState;
+      const numericValue = value === '' ? '' : String(Number(value));
+      const finalValue = field === 'load'
+        ? (isBodyweight ? 'BW' : (numericValue === '' ? '' : `${numericValue} kg`))
+        : numericValue;
+      updateSet(dayId, exId, idx, field, finalValue, document.getElementById('setNumberConfirmBtn'));
+      closeSetNumberPad();
     }
 
     function addSet(dayId, exId) {
@@ -4209,7 +4541,7 @@
                       <span class="set-mobile-lbl">Mức tải</span>
                       <div class="step-group">
                         <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',-2.5,this)">−</button>
-                        <input type="text" value="${escapeHtml(s.load)}" placeholder="kg / BW" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'load',this.value,this)" />
+                        <button type="button" class="set-value-btn ${s.load ? '' : 'is-empty'}" data-field="load" onclick="openSetNumberPad('${day.id}','${ex.id}',${sIdx},'load')" aria-haspopup="dialog" aria-controls="setNumberModal" aria-label="Nhập mức tải set ${sIdx + 1}">${escapeHtml(formatSetLoad(s.load) || 'kg / BW')}</button>
                         <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'load',2.5,this)">+</button>
                       </div>
                     </div>
@@ -4217,7 +4549,7 @@
                       <span class="set-mobile-lbl">Reps</span>
                       <div class="step-group">
                         <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',-1,this)">−</button>
-                        <input type="text" value="${escapeHtml(s.reps)}" placeholder="reps" onchange="updateSet('${day.id}','${ex.id}',${sIdx},'reps',this.value,this)" />
+                        <button type="button" class="set-value-btn ${s.reps ? '' : 'is-empty'}" data-field="reps" onclick="openSetNumberPad('${day.id}','${ex.id}',${sIdx},'reps')" aria-haspopup="dialog" aria-controls="setNumberModal" aria-label="Nhập số reps set ${sIdx + 1}">${escapeHtml(s.reps || 'reps')}</button>
                         <button type="button" class="step-btn" onclick="stepSetField('${day.id}','${ex.id}',${sIdx},'reps',1,this)">+</button>
                       </div>
                     </div>
@@ -4606,7 +4938,7 @@
       ua_landmine: { label: 'Ngực trên • Vai • Core', color: '#ff9233', zone: 'upper_push' },
       ua_facepull: { label: 'Vai sau • Rotator cuff', color: '#38bdf8', zone: 'shoulder' },
       ua_wrist: { label: 'Gập/Duỗi cẳng tay', color: '#f59e0b', zone: 'forearm' },
-      la_box: { label: 'Sức bật Hông • Đùi • Cổ chân', color: '#ff9233', zone: 'legs_power' },
+      la_box: { label: 'Phát lực cơ đùi • Mông • Bắp chân', color: '#ff9233', zone: 'legs_power' },
       la_jumpsquat: { label: 'Phát lực Tứ đầu • Bắp chân', color: '#ff9233', zone: 'legs_power' },
       la_bss: { label: 'Tứ đầu • Mông một chân', color: '#ff6b00', zone: 'quads' },
       la_bounds: { label: 'Đẩy ngang • Hông • Cổ chân', color: '#10b981', zone: 'legs_power' },
@@ -6198,7 +6530,7 @@
     function hipPoint(p) { return p.hip; }
 
     function renderStickScene(rawId, t) {
-      const alias = { uc_pullup: 'ua_pullup', lb_calf: 'la_calf' };
+      const alias = { uc_pullup: 'ua_pullup', lb_calf: 'la_calf', la_box: 'la_jumpsquat' };
       const id = alias[rawId] || rawId;
       const showGhost = !isMobileSim() && GHOST_EXERCISES.has(id) && simEngine.style !== 'xray' && !simEngine.reduced;
       if (showGhost) {
@@ -6332,6 +6664,7 @@
     }
 
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && setNumberPadState) closeSetNumberPad();
       if (e.key === 'Escape' && simEngine.modalExId) closeSimModal();
     });
 
@@ -7142,6 +7475,7 @@
     Object.assign(window, {
       switchTab, toggleTheme, openDay, changeCycleWeek,
       selectWorkoutDay, toggleDeload, stepSetField, updateSet, addSet, removeSet,
+      openSetNumberPad, pressSetNumberKey, closeSetNumberPad, confirmSetNumberPad,
       updateExerciseNote, updateDayFatigue, updateDayJointWarn, updateDayNote,
       toggleRecoveryCheck, saveWorkoutSession, resetDayDraft,
       startIsoForExercise, toggleIsoTimer, resetIsoTimer, setIsoPreset,
