@@ -3788,32 +3788,70 @@
       const day = WORKOUT_DAYS.find(d => d.id === dayId);
       if (!day || day.isRest) return null;
       if (!state.drafts[dayId]) {
-        state.drafts[dayId] = { sets: {}, fatigue: 3, jointWarn: false, note: '' };
+        state.drafts[dayId] = { sets: {}, prefillSources: {}, fatigue: 3, jointWarn: false, note: '' };
       }
       const draft = state.drafts[dayId];
       if (!draft.sets) draft.sets = {};
+      if (!draft.prefillSources) draft.prefillSources = {};
       day.exercises.forEach(ex => {
+        const previousSession = getPreviousExerciseSession(ex.id);
+        const previousSets = previousSession?.exerciseData?.[ex.id] || null;
         if (!Array.isArray(draft.sets[ex.id]) || !draft.sets[ex.id].length) {
-          const prev = getPreviousSets(ex.id);
-          draft.sets[ex.id] = Array.from({ length: ex.defaultSets }, (_, idx) => ({
+          const sets = Array.from({ length: ex.defaultSets }, (_, idx) => ({
             done: false,
-            load: prev && prev[idx] ? prev[idx].load : '',
-            reps: prev && prev[idx] ? prev[idx].reps : '',
+            load: previousSets?.[idx]?.load || '',
+            reps: previousSets?.[idx]?.reps || '',
             rir: '2'
           }));
+          draft.sets[ex.id] = sets;
+          if (previousSession) {
+            draft.prefillSources[ex.id] = {
+              historyId: String(previousSession.id || previousSession.date || ''),
+              sets: sets.map(set => ({ load: set.load, reps: set.reps }))
+            };
+          }
+          return;
+        }
+        if (!previousSession) return;
+
+        const sets = draft.sets[ex.id];
+        const referenceValues = sets.map((_, idx) => ({
+          load: previousSets?.[idx]?.load || '',
+          reps: previousSets?.[idx]?.reps || ''
+        }));
+        const historyId = String(previousSession.id || previousSession.date || '');
+        const previousSource = draft.prefillSources[ex.id];
+        if (!previousSource) {
+          sets.forEach((set, idx) => {
+            if (!set.load) set.load = referenceValues[idx].load;
+            if (!set.reps) set.reps = referenceValues[idx].reps;
+          });
+          draft.prefillSources[ex.id] = { historyId, sets: referenceValues };
+        } else if (previousSource.historyId !== historyId) {
+          sets.forEach((set, idx) => {
+            const oldReference = previousSource.sets?.[idx] || { load: '', reps: '' };
+            const newReference = referenceValues[idx];
+            if (String(set.load ?? '') === String(oldReference.load ?? '')) set.load = newReference.load;
+            if (String(set.reps ?? '') === String(oldReference.reps ?? '')) set.reps = newReference.reps;
+          });
+          draft.prefillSources[ex.id] = { historyId, sets: referenceValues };
         }
       });
       return draft;
     }
 
-    function getPreviousSets(exId) {
+    function getPreviousExerciseSession(exId) {
       for (let i = state.history.length - 1; i >= 0; i--) {
-        const h = state.history[i];
-        if (h.type === 'gym' && h.exerciseData && Array.isArray(h.exerciseData[exId]) && h.exerciseData[exId].length) {
-          return h.exerciseData[exId];
+        const session = state.history[i];
+        if (session.type === 'gym' && session.exerciseData && Array.isArray(session.exerciseData[exId]) && session.exerciseData[exId].length) {
+          return session;
         }
       }
       return null;
+    }
+
+    function getPreviousSets(exId) {
+      return getPreviousExerciseSession(exId)?.exerciseData?.[exId] || null;
     }
 
     function getDayCompletion(dayId) {
